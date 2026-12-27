@@ -38,6 +38,29 @@ QuickNode Marketplace add-ons [must implement four provisioning API endpoints](h
 - **Deactivate Endpoint (DELETE)**: called when a previously provisioned endpoint gets discarded.
 - **Deprovision (DELETE)**: called when the add-on is uninstalled for a customer account (for all endpoints)
 
+#### What the CLI sends and expects
+
+These are the request and response bodies the CLI uses (see [`marketplace/provisioning.go`](./marketplace/provisioning.go)). All four calls are JSON and carry `Authorization: Basic <value>`. Before each one, `pudd` sends the same call without credentials and expects `401 Unauthorized`.
+
+| Call | Request body | Response body |
+|------|--------------|---------------|
+| Provision (POST) | `quicknode-id`, `endpoint-id`, `chain`, `network`, `plan`, `wss-url`, `http-url`, `referers` (array), `contract_addresses` (array), `add-on-id`, `add-on-slug` | `status`, `dashboard-url`, `access-url` |
+| Update (PUT) | same as Provision | `status` |
+| Deactivate Endpoint (DELETE) | `quicknode-id`, `endpoint-id`, `chain`, `network`, `deactivate-at` (Unix seconds), `add-on-id`, `add-on-slug` | `status` |
+| Deprovision (DELETE) | `quicknode-id`, `add-on-id`, `add-on-slug` | `status` |
+
+The `--endpoint-url` flag is sent as `http-url`.
+
+The `rpc` and `rest` commands send these headers to your add-on (see [`cmd/rpc.go`](./cmd/rpc.go) and [`cmd/rest.go`](./cmd/rest.go)):
+
+| Header | Value |
+|--------|-------|
+| `X-QUICKNODE-ID` | the `quicknode-id` from provisioning |
+| `X-INSTANCE-ID` | the `endpoint-id` from provisioning |
+| `X-QN-CHAIN` | `--chain` |
+| `X-QN-NETWORK` | `--network` |
+| `X-QN-TESTING` | `true` |
+
 The `qn-marketplace-cli` has 4 different commands that allows you to test each one of these actions in isolation:
 
 PROVISION:
